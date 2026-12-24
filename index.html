@@ -58,6 +58,17 @@ html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!
 .grid .mv,.grid .fx{will-change:transform}
 html.lite .grid .mv{animation:none!important}
 html.lite #dot0,html.lite .glow{display:none!important}
+
+/* perf 2: nothing repaints in a loop, offscreen sections sleep */
+@keyframes od{0%,30%,100%{transform:none}12%{transform:scale(1.025)}}
+@keyframes nod{}
+.orb{animation:none!important}
+.grid .fx{display:none!important}
+.grid .mv{animation-play-state:paused!important}
+.hero .grid .mv{animation-play-state:running!important}
+html.lite .hero .grid .mv{animation:none!important}
+.zz,.zz *{animation-play-state:paused!important}
+.btn::after{will-change:transform}
 </style>
 </head>
 <body>
@@ -449,8 +460,8 @@ if(!calm&&matchMedia('(hover:hover)').matches){document.querySelector('.hero').a
 // شبكة مربعات متحركة في الخلفية
 const gv=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('off',!e.isIntersecting)));
 all('.grid').forEach(q=>{let ow=0;const R=n=>Math.random()*n|0,T=()=>48/(4+R(5))+'s';
- const fill=()=>{const c=innerWidth<=600?38:44,X=Math.ceil(q.clientWidth/c)+12,Y=Math.ceil(q.clientHeight/c)+12,n=Math.min(lite?8:16,Math.round(X*Y/40));
-  q.innerHTML='<div class="mv"></div>'+(calm?'':`<div class="fx">${Array.from({length:n},()=>`<i style="--x:${R(X)};--y:${R(Y)};--t:${T()};--k:t${1+R(3)}"></i>`).join('')}${Array.from({length:lite?2:Math.min(6,2+Y/14|0)},(_,i)=>`<u class="${i%2?'h':''}" style="--x:${R(X)};--y:${R(Y)};--t:${T()}"></u>`).join('')}</div>`)};
+ const fill=()=>{const c=innerWidth<=600?38:44,X=Math.ceil(q.clientWidth/c)+12,Y=Math.ceil(q.clientHeight/c)+12,n=0;
+  q.innerHTML='<div class="mv"></div>'+(calm?'':`<div class="fx">${Array.from({length:n},()=>`<i style="--x:${R(X)};--y:${R(Y)};--t:${T()};--k:t${1+R(3)}"></i>`).join('')}${Array.from({length:0},(_,i)=>`<u class="${i%2?'h':''}" style="--x:${R(X)};--y:${R(Y)};--t:${T()}"></u>`).join('')}</div>`)};
  const fit=new ResizeObserver(()=>{if(Math.abs(q.clientWidth-ow)>4){ow=q.clientWidth;fill()}});fit.observe(q);gv.observe(q)});
 
 if(!calm)all('[data-c]').forEach(e=>{const to=+e.dataset.c,t0=performance.now()+900;const st=t=>{const k=Math.max(0,Math.min(1,(t-t0)/1200));e.textContent=Math.round(to*(1-(1-k)**3));if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)});
@@ -459,7 +470,7 @@ const cv=$('sky'),g=cv.getContext('2d');let W,H,S=[],live=true,run=0;
 function size(){const q=1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*q;cv.height=H*q;g.setTransform(q,0,0,q,0,0);S=Array.from({length:Math.min(lite?50:80,W/12|0)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.7+.4,s:Math.random()*.35+.08,p:Math.random()*6}));if(calm)paint(0)}
 function paint(t){g.clearRect(0,0,W,H);for(const s of S){s.y-=s.s*2;if(s.y<0){s.y=H;s.x=Math.random()*W}g.globalAlpha=.45+.45*Math.sin(t/700+s.p);g.fillStyle=day?(s.p>3?'#7a35ff':'#2b5cff'):s.p>3?'#c3b2ff':'#9db8ff';g.beginPath();g.arc(s.x,s.y,s.r,0,7);g.fill()}
  g.globalAlpha=1}
-let lt=0;function loop(t){if(!live){run=0;return}if(t-lt>=(lite?50:33)){lt=t;paint(t)}requestAnimationFrame(loop)}
+let lt=0;function loop(t){if(!live||lite){run=0;if(lite)paint(0);return}if(t-lt>=(lite?50:33)){lt=t;paint(t)}requestAnimationFrame(loop)}
 const ro=new ResizeObserver(size);ro.observe(cv);size();
 if(!calm){const vis=new IntersectionObserver(e=>{live=e[0].isIntersecting;if(live&&!run){run=1;requestAnimationFrame(loop)}});vis.observe(cv)}
 
@@ -722,5 +733,11 @@ paint();arm();
 })();
 </script>
 
+
+<script>
+// sections that are off screen stop all their animations
+(()=>{const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('zz',!e.isIntersecting)),{rootMargin:'120px 0px'});
+document.querySelectorAll('body>section,main>section,body>header,body>footer,section').forEach(el=>{if(!el.closest('.zz-skip'))io.observe(el)});})();
+</script>
 </body>
 </html>
